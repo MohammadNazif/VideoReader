@@ -1,47 +1,41 @@
-﻿
-using VideoReader.Storage;
+﻿using VideoReader.Storage;
 using VideoReader.Utils;
-
 
 namespace VideoReader.Models
 {
     public class VideoUploadService
     {
         private readonly FileStorageService _storage;
-        private readonly QueueService _queue;
+        private readonly ChunkQueueService _chunkQueue;
 
         public VideoUploadService(
             FileStorageService storage,
-            QueueService queue)
+            ChunkQueueService chunkQueue)
         {
             _storage = storage;
-            _queue = queue;
+            _chunkQueue = chunkQueue;
         }
 
         public async Task UploadFullVideoAsync(Guid videoId, IFormFile video)
         {
-            // Save full video
+            // 1️⃣ Save full video
             var fullPath = await _storage.SaveFullVideoAsync(videoId, video);
-
             var folder = _storage.GetVideoFolder(videoId);
 
-            // Create chunks internally
-            int totalChunks = VideoChunker.Split(
-    fullPath,
-    folder,
-    chunkDurationSeconds: 10,
-    overlapSeconds: 1
-); ;
-
-            var model = new VideoModel
+            // 2️⃣ Start LIVE chunking (non-blocking pipeline)
+            _ = Task.Run(() =>
             {
-                Id = videoId,
-                TotalChunks = totalChunks,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            // Enqueue for background processing
-            _queue.Enqueue(model);
+                VideoChunker.SplitLive(
+                    fullPath,
+                    folder,
+                    chunk =>
+                    {
+                        // 3️⃣ Enqueue EACH chunk immediately
+                        _chunkQueue.Enqueue(chunk);
+                    },
+                    chunkDuration: 10
+                );
+            });
         }
     }
 }

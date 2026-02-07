@@ -66,7 +66,7 @@ public class VideoProcessingWorker : BackgroundService
         var name = Path.GetFileName(chunkPath);
         Console.WriteLine($"[CHUNK] {name} processing");
 
-        await Task.Delay(400); // simulate work
+        await Task.Delay(400); 
 
         var transcriptPath = chunkPath + ".txt";
         await File.WriteAllTextAsync(transcriptPath, $"Transcript for {name}");

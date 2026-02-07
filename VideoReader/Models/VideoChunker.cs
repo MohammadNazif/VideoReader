@@ -1,47 +1,55 @@
 ﻿using System.Diagnostics;
+using VideoReader.Models;
 
 namespace VideoReader.Utils
 {
     public static class VideoChunker
     {
-        public static int Split(
+        public static void SplitLive(
             string inputVideoPath,
             string outputFolder,
-            int chunkDurationSeconds = 10,
-            int overlapSeconds = 1)
+            Action<VideoChunk> onChunkReady,
+            int chunkDuration = 10)
         {
             Directory.CreateDirectory(outputFolder);
 
-            // Get video duration
             double duration = GetVideoDuration(inputVideoPath);
             int chunkIndex = 0;
 
-            for (double start = 0; start < duration; start += (chunkDurationSeconds - overlapSeconds))
+            for (double start = 0; start < duration; start += chunkDuration)
             {
-                string chunkPath = Path.Combine(outputFolder, $"{chunkIndex}.part");
+                string chunkPath = Path.Combine(
+                    outputFolder,
+                    $"{chunkIndex}.ts"   // IMPORTANT: playable format
+                );
 
                 string args =
                     $"-y -ss {start} -i \"{inputVideoPath}\" " +
-                    $"-t {chunkDurationSeconds} " +
-                    $"-c copy \"{chunkPath}\"";
+                    $"-t {chunkDuration} -c copy \"{chunkPath}\"";
 
                 RunFFmpeg(args);
+
+                // 🔥 Notify system immediately
+                onChunkReady(new VideoChunk
+                {
+                    ChunkIndex = chunkIndex,
+                    FilePath = chunkPath
+                });
+
                 chunkIndex++;
             }
-
-            return chunkIndex;
         }
+
+        // ----------------- helpers -----------------
 
         private static double GetVideoDuration(string path)
         {
-            string args = $"-i \"{path}\"";
-
             var process = new Process
             {
                 StartInfo = new ProcessStartInfo
                 {
                     FileName = "ffmpeg",
-                    Arguments = args,
+                    Arguments = $"-i \"{path}\"",
                     RedirectStandardError = true,
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -49,20 +57,15 @@ namespace VideoReader.Utils
             };
 
             process.Start();
-            string output = process.StandardError.ReadToEnd();
+            var output = process.StandardError.ReadToEnd();
             process.WaitForExit();
 
-            // Parse duration from FFmpeg output
-            var durationLine = output.Split('\n')
-                .FirstOrDefault(l => l.Contains("Duration"));
+            var line = output.Split('\n')
+                             .First(l => l.Contains("Duration"));
 
-            if (durationLine == null)
-                throw new Exception("Unable to read video duration");
-
-            var time = durationLine
-                .Split("Duration:")[1]
-                .Split(",")[0]
-                .Trim();
+            var time = line.Split("Duration:")[1]
+                           .Split(",")[0]
+                           .Trim();
 
             return TimeSpan.Parse(time).TotalSeconds;
         }
