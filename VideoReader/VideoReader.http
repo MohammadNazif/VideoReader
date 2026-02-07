@@ -1,0 +1,6 @@
+@VideoReader_HostAddress = http://localhost:5298
+
+GET {{VideoReader_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
