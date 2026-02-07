@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("VideoReader")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b4c641a7de7bc37942b87c1a283d60eac5adc583")]
 [assembly: System.Reflection.AssemblyProductAttribute("VideoReader")]
 [assembly: System.Reflection.AssemblyTitleAttribute("VideoReader")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
